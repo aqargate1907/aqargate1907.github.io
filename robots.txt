@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://aqargate1907.github.io/sitemap.xml
+Sitemap: https://alaamohamed142007-png.github.io/aqar-gate/sitemap.xml

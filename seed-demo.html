@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>seed</title>
+<script>
+const now = Date.now()
+localStorage.setItem('ag_accounts', JSON.stringify([
+  { id:'a1', name:'أحمد السيد', phone:'+201012345678', passHash:'x', salt:'y', at:new Date(now-86400000).toISOString() },
+  { id:'a2', name:'منة الله محمود', phone:'+201098765432', passHash:'x', salt:'y', at:new Date(now-3600000).toISOString() },
+  { id:'a3', name:'كريم عبد الله', phone:'+201155556677', passHash:'x', salt:'y', at:new Date(now-600000).toISOString() }
+]))
+localStorage.setItem('ag_leads', JSON.stringify([
+  { id:'l1', unitId:'u2', name:'سارة حسن', phone:'+201001122334', message:'عايزة أعرف ميعاد المعاينة', at:new Date(now-7200000).toISOString(), status:'new' }
+]))
+localStorage.setItem('ag_splash','1')
+location.replace('/admin')
+</script>
