@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="540" viewBox="0 0 400 540">
+<defs>
+<linearGradient id="gHead" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#2f4590"/><stop offset="1" stop-color="#131e47"/></linearGradient>
+<linearGradient id="gBody" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e0d0"/></linearGradient>
+<linearGradient id="gArm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f4590"/><stop offset="1" stop-color="#131e47"/></linearGradient>
+<linearGradient id="gGold" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#f4cb80"/><stop offset="1" stop-color="#c68b26"/></linearGradient>
+<linearGradient id="gScreen" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#1b2c63"/><stop offset="1" stop-color="#0a1230"/></linearGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e0a63c" stop-opacity="0.30"/><stop offset="1" stop-color="#e0a63c" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="200" cy="500" rx="96" ry="15" fill="#101a41" opacity="0.16"/>
+<circle cx="200" cy="300" r="185" fill="url(#glow)"/>
+<line x1="200" y1="60" x2="200" y2="100" stroke="#e6e0d0" stroke-width="7" stroke-linecap="round"/>
+<circle cx="200" cy="54" r="13" fill="url(#gGold)"/>
+<rect x="146" y="386" width="38" height="86" rx="19" fill="url(#gArm)"/>
+<rect x="216" y="386" width="38" height="86" rx="19" fill="url(#gArm)"/>
+<ellipse cx="165" cy="474" rx="34" ry="16" fill="url(#gGold)"/>
+<ellipse cx="235" cy="474" rx="34" ry="16" fill="url(#gGold)"/>
+<line x1="126" y1="272" x2="110" y2="370" stroke="url(#gArm)" stroke-width="34" stroke-linecap="round"/>
+<circle cx="108" cy="378" r="20" fill="url(#gBody)"/>
+<rect x="116" y="248" width="168" height="152" rx="48" fill="url(#gBody)"/>
+<g transform="translate(200,320) scale(0.26) translate(-256,-256)">
+<path d="M145.5 409.5 L145.5 230 A109.5 109.5 0 0 1 255 120.5" fill="none" stroke="#5a6bdf" stroke-width="38"/>
+<path d="M255 120.5 A109.5 109.5 0 0 1 364.5 230 L364.5 409.5" fill="none" stroke="#e0a63c" stroke-width="38"/>
+<path d="M202 391 L202 286 L309 286 L309 391 L292 391 L292 299 L219 299 L219 391 Z" fill="#e0a63c"/>
+</g>
+<circle cx="56" cy="180" r="16" fill="url(#gGold)"/>
+<circle cx="344" cy="180" r="16" fill="url(#gGold)"/>
+<rect x="52" y="92" width="296" height="176" rx="58" fill="url(#gBody)"/>
+<rect x="66" y="106" width="268" height="148" rx="46" fill="url(#gHead)"/>
+<rect x="90" y="124" width="220" height="112" rx="30" fill="url(#gScreen)"/>
+<path d="M138 158 q17 -19 34 0" fill="none" stroke="#f7f4ee" stroke-width="11" stroke-linecap="round"/>
+<path d="M228 158 q17 -19 34 0" fill="none" stroke="#f7f4ee" stroke-width="11" stroke-linecap="round"/>
+<path d="M174 186 q26 24 52 0" fill="none" stroke="#f7f4ee" stroke-width="9" stroke-linecap="round"/>
+<rect x="90" y="128" width="220" height="32" rx="16" fill="#ffffff" opacity="0.05"/>
+<line x1="278" y1="292" x2="334" y2="262" stroke="url(#gArm)" stroke-width="34" stroke-linecap="round"/>
+<circle cx="348" cy="252" r="21" fill="url(#gBody)"/>
+
+
+</svg>
