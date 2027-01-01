@@ -73,7 +73,7 @@
       <button id="logout">خروج</button>
     </div>
     <div id="list"></div>
-    <div class="foot">البيانات محفوظة في Google Sheet — عقار جيت</div>
+    <div class="foot">البيانات محفوظة في Google Sheet — عقار جيت<br><a href="https://docs.google.com/spreadsheets/d/12f7wdx_MiWNDGtJPOVW5dvvQfHKYsFXqIn6o1A_0sGs/edit" target="_blank" rel="noopener" style="color:#12233f;font-weight:700;font-size:11px;text-decoration:underline">افتح الشيت</a></div>
   </div>
 </main>
 <script>
@@ -83,7 +83,8 @@
   var gate=document.getElementById("gate"), app=document.getElementById("app"), list=document.getElementById("list");
   var code=localStorage.getItem(KEY)||"";
 
-  function jsonp(params){
+  function jsonp(params,timeoutMs){
+    timeoutMs=timeoutMs||30000;
     return new Promise(function(res,rej){
       var cb="agcb"+Math.random().toString(36).slice(2);
       var q=[];for(var k in params){q.push(encodeURIComponent(k)+"="+encodeURIComponent(params[k]));}
@@ -95,9 +96,16 @@
       s.onerror=function(){if(!done){cleanup();rej(new Error("net"));}};
       s.src=EP+"?"+q.join("&");
       document.head.appendChild(s);
-      setTimeout(function(){if(!done){cleanup();rej(new Error("timeout"));}},15000);
+      setTimeout(function(){if(!done){cleanup();rej(new Error("timeout"));}},timeoutMs);
     });
   }
+
+  function jsonpRetry(params){
+    return jsonp(params,30000).catch(function(){return jsonp(params,30000);});
+  }
+  var CACHE="ag_admin_cache";
+  function saveCache(rows){try{localStorage.setItem(CACHE,JSON.stringify({at:Date.now(),rows:rows}));}catch(e){}}
+  function loadCache(){try{var v=JSON.parse(localStorage.getItem(CACHE)||"null");return v&&v.rows?v:null;}catch(e){return null;}}
 
   function fmtDate(iso){
     try{
@@ -146,15 +154,26 @@
   }
 
   function load(){
-    list.innerHTML='<div class="empty">بنحمّل…</div>';
-    jsonp({action:"list",code:code}).then(function(d){
+    var cached=loadCache();
+    if(cached&&cached.rows&&cached.rows.length){render(cached.rows);}
+    else{list.innerHTML='<div class="empty">بنحمّل…</div>';}
+    jsonpRetry({action:"list",code:code}).then(function(d){
       if(!d||!d.ok){
-        if(d&&d.error==="code"){localStorage.removeItem(KEY);code="";showGate("الكود غلط. جرّب تاني.");}
-        else list.innerHTML='<div class="empty">حصلت مشكلة في التحميل. جرّب تحديث.</div>';
-        return;
+        if(d&&d.error==="code"){localStorage.removeItem(KEY);code="";showGate("الكود مش مظبوط. اكتبه تاني.");return;}
+        throw new Error("server");
       }
-      render(d.rows||[]);
-    }).catch(function(){list.innerHTML='<div class="empty">مفيش اتصال. جرّب تحديث.</div>';});
+      var rows=d.rows||[];
+      saveCache(rows);
+      render(rows);
+    }).catch(function(){
+      var c=loadCache();
+      if(c&&c.rows&&c.rows.length){
+        render(c.rows);
+        list.insertAdjacentHTML("afterbegin",'<div class="err" style="text-align:center;margin-bottom:8px">مفيش اتصال دلوقتي — دي آخر بيانات محفوظة</div>');
+      }else{
+        list.innerHTML='<div class="empty">مفيش اتصال بالسيرفر. اتأكد من النت وجرّب تحديث.</div>';
+      }
+    });
   }
 
   function showGate(msg){
@@ -168,10 +187,18 @@
     var v=document.getElementById("code").value.trim();
     if(!v)return;
     code=v;
-    jsonp({action:"list",code:code}).then(function(d){
-      if(d&&d.ok){localStorage.setItem(KEY,code);showApp();}
-      else document.getElementById("gateErr").textContent="الكود غلط. جرّب تاني.";
-    }).catch(function(){document.getElementById("gateErr").textContent="مفيش اتصال.";});
+    var btn=document.getElementById("enter");
+    btn.disabled=true;btn.textContent="بنحاول…";
+    document.getElementById("gateErr").textContent="";
+    jsonpRetry({action:"list",code:code}).then(function(d){
+      if(d&&d.ok){localStorage.setItem(KEY,code);btn.disabled=false;btn.textContent="دخول";showApp();return;}
+      btn.disabled=false;btn.textContent="دخول";
+      if(d&&d.error==="code")document.getElementById("gateErr").textContent="الكود مش مظبوط. جرّب تاني.";
+      else document.getElementById("gateErr").textContent="حصلت مشكلة من السيرفر. جرّب تاني.";
+    }).catch(function(){
+      btn.disabled=false;btn.textContent="دخول";
+      document.getElementById("gateErr").textContent="مفيش اتصال بالنت. جرّب تاني بعد شوية.";
+    });
   });
   document.getElementById("code").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("enter").click();});
   document.getElementById("refresh").addEventListener("click",load);
@@ -181,7 +208,7 @@
     if(!b)return;
     var id=b.getAttribute("data-id");
     b.disabled=true;b.textContent="…";
-    jsonp({action:"status",code:code,id:id,value:"تم التواصل"}).then(function(d){
+    jsonpRetry({action:"status",code:code,id:id,value:"تم التواصل"}).then(function(d){
       if(d&&d.ok)load();else{b.disabled=false;b.textContent="تم التواصل";}
     }).catch(function(){b.disabled=false;b.textContent="تم التواصل";});
   });
