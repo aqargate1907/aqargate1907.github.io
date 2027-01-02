@@ -22,7 +22,8 @@
   .bar{display:flex;gap:8px;margin-bottom:12px}
   .bar button{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;font-size:12.5px;font-weight:700;color:var(--navy);font-family:inherit}
   .bar button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
-  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:9px}
+  .bar .f.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:9px}
   .card .top{display:flex;align-items:flex-start;gap:8px}
   .card .name{font-size:14px;font-weight:800;color:var(--ink);flex:1}
   .badge{font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
@@ -70,15 +71,23 @@
     </div>
     <div class="bar">
       <button class="primary" id="refresh">تحديث</button>
+      <button id="export">تصدير CSV</button>
       <button id="logout">خروج</button>
     </div>
+    <div class="bar" id="filters">
+      <button class="f on" data-f="all">الكل</button>
+      <button class="f" data-f="signup">المسجلين</button>
+      <button class="f" data-f="lead">الطلبات</button>
+    </div>
     <div id="list"></div>
-    <div class="foot">البيانات محفوظة في Google Sheet — عقار جيت<br><a href="https://docs.google.com/spreadsheets/d/12f7wdx_MiWNDGtJPOVW5dvvQfHKYsFXqIn6o1A_0sGs/edit" target="_blank" rel="noopener" style="color:#12233f;font-weight:700;font-size:11px;text-decoration:underline">افتح الشيت</a></div>
+    <div class="foot"><span id="dbnote"></span>البيانات محفوظة في قاعدة بيانات عقار جيت وفي Google Sheet<br><a href="https://docs.google.com/spreadsheets/d/12f7wdx_MiWNDGtJPOVW5dvvQfHKYsFXqIn6o1A_0sGs/edit" target="_blank" rel="noopener" style="color:#12233f;font-weight:700;font-size:11px;text-decoration:underline">افتح الشيت</a></div>
   </div>
 </main>
 <script>
 (function(){
   var EP="https://script.google.com/macros/s/AKfycbwJpf28rW6YWzewBom0IeN8njL9Q5DckDhrtiHBH3eD_sWf8rz5VteOfDvyTRRnjpZ5tg/exec";
+  var SUPA="https://cenzskthbbvktzyosbwz.supabase.co/rest/v1/rpc/admin_signups";
+  var SUPA_KEY="sb_publishable_Wy-1VmQkpfG3GEdGjwxY-A_uugLZX9d";
   var KEY="ag_admin_code";
   var gate=document.getElementById("gate"), app=document.getElementById("app"), list=document.getElementById("list");
   var code=localStorage.getItem(KEY)||"";
@@ -165,22 +174,59 @@
     document.getElementById("sAll").textContent=rows.length;
   }
 
+  var lastRows=[], filter="all", dbCount=0;
+
+  function digits(p){return String(p==null?"":p).replace(/\D/g,"");}
+  function showPhone(p){var d=digits(p);if(d.indexOf("20")===0&&d.length>10)d="0"+d.slice(2);return d||String(p||"");}
+
+  function fetchDb(){
+    var ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+    var t=setTimeout(function(){if(ctrl)ctrl.abort();},20000);
+    return fetch(SUPA,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+SUPA_KEY},body:JSON.stringify({p_code:code}),signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){clearTimeout(t);if(!r.ok)throw new Error("http "+r.status);return r.json();})
+      .then(function(d){clearTimeout(t);if(!d||!d.ok)return [];return (d.rows||[]).map(function(x){return {id:"db"+x.id,kind:"تسجيل حساب",name:x.name,phone:showPhone(x.phone),unit:"",message:"",at:x.created_at,status:"جديد",src:"db"};});})
+      .catch(function(){clearTimeout(t);return [];});
+  }
+
+  function merge(sheetRows,dbRows){
+    var out=[],seen={};
+    function key(r){var k=(r.kind||"").indexOf("تسجيل")>=0?"s":"i";return k+(k==="s"?digits(r.phone).slice(-10):r.id);}
+    for(var i=0;i<sheetRows.length;i++){var r=sheetRows[i];var k=key(r);if(seen[k])continue;seen[k]=1;r.src="sheet";out.push(r);}
+    for(var j=0;j<dbRows.length;j++){var q=dbRows[j];var k2=key(q);if(seen[k2])continue;seen[k2]=1;out.push(q);}
+    out.sort(function(a,b){return new Date(b.at)-new Date(a.at);});
+    return out;
+  }
+
+  function renderFiltered(){
+    var rows=lastRows;
+    if(filter==="signup")rows=rows.filter(function(r){return (r.kind||"").indexOf("تسجيل")>=0;});
+    if(filter==="lead")rows=rows.filter(function(r){return (r.kind||"").indexOf("تسجيل")<0;});
+    render(rows);
+    document.getElementById("sAll").textContent=lastRows.length;
+    var note=document.getElementById("dbnote");
+    if(note)note.textContent=dbCount?("قاعدة البيانات: "+dbCount+" مسجل — "):"";
+  }
+
   function load(){
     var cached=loadCache();
-    if(cached&&cached.rows&&cached.rows.length){render(cached.rows);}
+    if(cached&&cached.rows&&cached.rows.length){lastRows=cached.rows;renderFiltered();}
     else{list.innerHTML='<div class="empty">بنحمّل…</div>';}
-    jsonpRetry({action:"list",code:code}).then(function(d){
+    var sheetP=jsonpRetry({action:"list",code:code});
+    var dbP=fetchDb();
+    Promise.all([sheetP,dbP]).then(function(res){
+      var d=res[0], dbRows=res[1];
       if(!d||!d.ok){
         if(d&&d.error==="code"){localStorage.removeItem(KEY);code="";showGate("الكود مش مظبوط. اكتبه تاني.");return;}
         throw new Error("server");
       }
-      var rows=d.rows||[];
-      saveCache(rows);
-      render(rows);
+      dbCount=dbRows.length;
+      lastRows=merge(d.rows||[],dbRows);
+      saveCache(lastRows);
+      renderFiltered();
     }).catch(function(){
       var c=loadCache();
       if(c&&c.rows&&c.rows.length){
-        render(c.rows);
+        lastRows=c.rows;renderFiltered();
         list.insertAdjacentHTML("afterbegin",'<div class="err" style="text-align:center;margin-bottom:8px">مفيش اتصال دلوقتي — دي آخر بيانات محفوظة</div>');
       }else{
         list.innerHTML='<div class="empty">مفيش اتصال بالسيرفر. اتأكد من النت وجرّب تحديث.</div>';
@@ -223,6 +269,27 @@
     jsonpRetry({action:"status",code:code,id:id,value:"تم التواصل"}).then(function(d){
       if(d&&d.ok)load();else{b.disabled=false;b.textContent="تم التواصل";}
     }).catch(function(){b.disabled=false;b.textContent="تم التواصل";});
+  });
+
+  document.getElementById("export").addEventListener("click",function(){
+    var rows=lastRows;
+    if(filter==="signup")rows=rows.filter(function(r){return (r.kind||"").indexOf("تسجيل")>=0;});
+    if(filter==="lead")rows=rows.filter(function(r){return (r.kind||"").indexOf("تسجيل")<0;});
+    function cell(v){var s=String(v==null?"":v).replace(/"/g,'""');return '"'+s+'"';}
+    var lines=["\uFEFF"+["التاريخ","النوع","الاسم","الموبايل","الوحدة","الرسالة","الحالة"].map(cell).join(",")];
+    for(var i=0;i<rows.length;i++){var r=rows[i];
+      var d="";try{d=new Date(r.at).toLocaleString("ar-EG");}catch(e){d=r.at||"";}
+      lines.push([d,r.kind,r.name,showPhone(r.phone),r.unit,r.message,r.status].map(cell).join(","));
+    }
+    var blob=new Blob([lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="aqar-gate-data-"+new Date().toISOString().slice(0,10)+".csv";a.click();
+  });
+  document.getElementById("filters").addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest("button.f"):null;if(!b)return;
+    filter=b.getAttribute("data-f");
+    var all=document.querySelectorAll("#filters button.f");
+    for(var i=0;i<all.length;i++)all[i].className="f"+(all[i]===b?" on":"");
+    renderFiltered();
   });
 
   if(code)showApp();else showGate("");
